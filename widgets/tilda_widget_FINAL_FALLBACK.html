@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        /* Основные стили чата */
+        #company1-chat {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        
+        /* Кнопка открытия чата */
+        #chat-toggle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        #chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.3);
+        }
+        
+        #chat-toggle svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+        
+        /* Индикатор статуса */
+        #status-indicator {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #28a745;
+            border: 2px solid white;
+            opacity: 0.9;
+        }
+        
+        #status-indicator.offline {
+            background: #dc3545;
+        }
+        
+        #status-indicator.checking {
+            background: #ffc107;
+        }
+        
+        /* Окно чата */
+        #chat-window {
+            display: none;
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            overflow: hidden;
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Заголовок чата */
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .chat-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .chat-header p {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .connection-status {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+        }
+        
+        /* Область сообщений */
+        #chat-messages {
+            height: 350px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message.bot {
+            justify-content: flex-start;
+        }
+        
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        /* Индикатор печати */
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 80%;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .typing-dots div {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dots div:nth-child(1) { animation-delay: 0s; }
+        .typing-dots div:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots div:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+        
+        /* Форма ввода */
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+        
+        #chat-input-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        #chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        
+        #chat-input:focus {
+            border-color: #667eea;
+        }
+        
+        .send-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .send-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .send-button svg {
+            width: 16px;
+            height: 16px;
+            fill: white;
+        }
+        
+        /* Адаптивность */
+        @media (max-width: 480px) {
+            #chat-window {
+                width: calc(100vw - 40px);
+                right: 20px;
+                left: 20px;
+            }
+        }
+        
+        /* Скроллбар */
+        #chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        #chat-messages::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 3px;
+        }
+        
+        #chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #bbb;
+        }
+    </style>
+</head>
+<body>
+    <!-- Виджет чата -->
+    <div id="company1-chat">
+        <!-- Кнопка открытия чата -->
+        <button id="chat-toggle">
+            <svg viewBox="0 0 24 24">
+                <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4l4 4 4-4h4c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
+            </svg>
+            <div id="status-indicator" class="checking"></div>
+        </button>
+        
+        <!-- Окно чата -->
+        <div id="chat-window">
+            <!-- Заголовок -->
+            <div class="chat-header">
+                <div class="connection-status" id="connection-status">🟡 Подключение...</div>
+                <h3>Company 1</h3>
+                <p>Салон красоты • Онлайн консультант</p>
+            </div>
+            
+            <!-- Сообщения -->
+            <div id="chat-messages">
+                <!-- Приветственное сообщение -->
+                <div class="message bot">
+                    <div class="message-content">
+                        Привет! <br>
+                        Я ассистент салона красоты Company 1.<br>
+                        Проконсультирую по услугам или запишу вас к мастеру.<br>
+                        Чем могу помочь?
+                    </div>
+                </div>
+                
+                <!-- Индикатор печати -->
+                <div class="typing-indicator">
+                    <div class="typing-dots">
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Форма ввода -->
+            <div class="chat-input-container">
+                <form id="chat-input-form">
+                    <input type="text" id="chat-input" placeholder="Напишите сообщение..." autocomplete="off">
+                    <button type="submit" class="send-button">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация с Fallback системой
+        const API_ENDPOINTS = [
+            'https://innov-ai.ru/webchat',          // Основной домен
+            'https://94.141.101.48/webchat'         // Fallback на IP (но будет Mixed Content на HTTPS)
+        ];
+        
+        const HEALTH_ENDPOINTS = [
+            'https://innov-ai.ru/health',
+            'https://94.141.101.48/health'
+        ];
+        
+        // Генерация уникального ID пользователя
+        const userId = 'tilda_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        
+        // Состояние подключения
+        let workingEndpoint = null;
+        let isConnected = false;
+        
+        // Элементы интерфейса
+        let isOpen = false;
+        const chatToggle = document.getElementById('chat-toggle');
+        const chatWindow = document.getElementById('chat-window');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-input-form');
+        const chatInput = document.getElementById('chat-input');
+        const typingIndicator = document.querySelector('.typing-indicator');
+        const statusIndicator = document.getElementById('status-indicator');
+        const connectionStatus = document.getElementById('connection-status');
+        
+        // Отладочная информация
+        console.log('🚀 Company1 Chat Widget с FALLBACK загружен!');
+        console.log('🔄 API endpoints:', API_ENDPOINTS);
+        console.log('👤 User ID:', userId);
+        console.log('🛡️ DNS Fallback система активна!');
+        
+        // Функция поиска рабочего endpoint
+        async function findWorkingEndpoint() {
+            console.log('🔍 Поиск рабочего API endpoint...');
+            updateConnectionStatus('checking', '🟡 Проверка...');
+            
+            for (let i = 0; i < API_ENDPOINTS.length; i++) {
+                const endpoint = API_ENDPOINTS[i];
+                const healthEndpoint = HEALTH_ENDPOINTS[i];
+                
+                try {
+                    console.log(`🧪 Тестируем endpoint ${i + 1}/${API_ENDPOINTS.length}: ${endpoint}`);
+                    
+                    // Сначала проверяем health endpoint
+                    const healthResponse = await fetch(healthEndpoint, {
+                        method: 'GET',
+                        cache: 'no-cache'
+                    });
+                    
+                    if (healthResponse.ok) {
+                        console.log(`✅ Health check успешен для: ${healthEndpoint}`);
+                        
+                        // Проверяем OPTIONS для CORS
+                        const corsResponse = await fetch(endpoint, {
+                            method: 'OPTIONS',
+                            headers: {
+                                'Origin': window.location.origin,
+                                'Access-Control-Request-Method': 'POST',
+                                'Access-Control-Request-Headers': 'Content-Type'
+                            }
+                        });
+                        
+                        if (corsResponse.ok) {
+                            console.log(`✅ CORS проверка успешна для: ${endpoint}`);
+                            workingEndpoint = endpoint;
+                            return endpoint;
+                        } else {
+                            console.log(`❌ CORS проблема для: ${endpoint}`);
+                        }
+                    } else {
+                        console.log(`❌ Health check failed для: ${healthEndpoint}`);
+                    }
+                    
+                } catch (error) {
+                    console.log(`❌ Endpoint ${endpoint} не работает:`, error.message);
+                    
+                    if (error.message.includes('ERR_NAME_NOT_RESOLVED')) {
+                        console.log('🚨 DNS не может разрешить домен:', endpoint);
+                    }
+                }
+            }
+            
+            console.error('💥 Не найден ни один рабочий endpoint!');
+            return null;
+        }
+        
+        // Отправка сообщения
+        async function sendMessage(message) {
+            if (!workingEndpoint) {
+                console.log('🔄 Нет рабочего endpoint, ищем...');
+                workingEndpoint = await findWorkingEndpoint();
+                
+                if (!workingEndpoint) {
+                    throw new Error('Нет доступных API endpoints');
+                }
+            }
+            
+            console.log(`📤 Отправляем сообщение через: ${workingEndpoint}`);
+            
+            const response = await fetch(workingEndpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    user_id: userId,
+                    message: message
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            return await response.json();
+        }
+        
+        // Открытие/закрытие чата
+        chatToggle.addEventListener('click', () => {
+            isOpen = !isOpen;
+            chatWindow.style.display = isOpen ? 'block' : 'none';
+            if (isOpen) {
+                chatInput.focus();
+                console.log('💬 Чат открыт');
+            } else {
+                console.log('❌ Чат закрыт');
+            }
+        });
+        
+        // Отправка сообщения
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = chatInput.value.trim();
+            if (!message) return;
+            
+            console.log('📤 Отправляем сообщение:', message);
+            
+            // Добавляем сообщение пользователя
+            addMessage(message, 'user');
+            chatInput.value = '';
+            
+            // Показываем индикатор печати
+            showTyping();
+            
+            try {
+                const data = await sendMessage(message);
+                console.log('📥 Получен ответ:', data);
+                
+                // Скрываем индикатор печати
+                hideTyping();
+                
+                // Добавляем ответ бота
+                if (data.response) {
+                    addMessage(data.response, 'bot');
+                    updateConnectionStatus('online', '🟢 Онлайн');
+                    console.log('✅ Ответ бота добавлен в чат');
+                } else {
+                    console.error('❌ Нет ответа в данных:', data);
+                    addMessage('Извините, получен пустой ответ. Попробуйте еще раз.', 'bot');
+                }
+                
+            } catch (error) {
+                console.error('💥 Ошибка при отправке сообщения:', error);
+                hideTyping();
+                
+                // Если текущий endpoint не работает, сбрасываем его
+                if (workingEndpoint) {
+                    console.log('🔄 Сброс рабочего endpoint, попробуем найти новый');
+                    workingEndpoint = null;
+                }
+                
+                updateConnectionStatus('offline', '🔴 Ошибка');
+                
+                // Показываем ошибку пользователю
+                let errorMessage = 'Извините, произошла ошибка соединения.';
+                
+                if (error.message.includes('ERR_NAME_NOT_RESOLVED')) {
+                    errorMessage = 'Проблема с DNS. Попробуйте обновить страницу или обратитесь позже.';
+                } else if (error.message.includes('endpoints')) {
+                    errorMessage = 'Сервер временно недоступен. Попробуйте позже или свяжитесь по телефону.';
+                } else if (error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Ошибка сети. Проверьте подключение к интернету.';
+                }
+                
+                addMessage(errorMessage, 'bot');
+            }
+        });
+        
+        // Добавление сообщения в чат
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = text.replace(/\n/g, '<br>');
+            
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            
+            // Прокрутка вниз
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            console.log(`💬 Добавлено сообщение от ${sender}:`, text.substring(0, 50) + '...');
+        }
+        
+        // Показать индикатор печати
+        function showTyping() {
+            typingIndicator.style.display = 'block';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            console.log('⏳ Показан индикатор печати');
+        }
+        
+        // Скрыть индикатор печати
+        function hideTyping() {
+            typingIndicator.style.display = 'none';
+            console.log('✅ Скрыт индикатор печати');
+        }
+        
+        // Обновление статуса подключения
+        function updateConnectionStatus(status, message) {
+            statusIndicator.className = status === 'online' ? '' : 
+                                       status === 'checking' ? 'checking' : 'offline';
+            
+            connectionStatus.textContent = message;
+            
+            switch (status) {
+                case 'online':
+                    connectionStatus.style.background = 'rgba(40, 167, 69, 0.3)';
+                    isConnected = true;
+                    break;
+                case 'checking':
+                    connectionStatus.style.background = 'rgba(255, 193, 7, 0.3)';
+                    isConnected = false;
+                    break;
+                case 'offline':
+                    connectionStatus.style.background = 'rgba(220, 53, 69, 0.3)';
+                    isConnected = false;
+                    break;
+            }
+            
+            console.log('📊 Статус обновлен:', message);
+        }
+        
+        // Закрытие чата при клике вне его
+        document.addEventListener('click', (e) => {
+            if (isOpen && !chatWindow.contains(e.target) && !chatToggle.contains(e.target)) {
+                isOpen = false;
+                chatWindow.style.display = 'none';
+                console.log('👆 Чат закрыт кликом вне области');
+            }
+        });
+        
+        // Автофокус на поле ввода при открытии
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
+                    if (chatWindow.style.display === 'block') {
+                        setTimeout(() => chatInput.focus(), 100);
+                    }
+                }
+            });
+        });
+        
+        observer.observe(chatWindow, { attributes: true });
+        
+        // Инициализация при загрузке
+        setTimeout(async () => {
+            try {
+                console.log('🔍 Инициализация чата с поиском endpoint...');
+                const endpoint = await findWorkingEndpoint();
+                
+                if (endpoint) {
+                    console.log('✅ Чат готов к работе! Используем:', endpoint);
+                    updateConnectionStatus('online', '🟢 Готов');
+                    
+                    if (endpoint.includes('94.141.101.48')) {
+                        addMessage('⚠️ Подключение установлено через резервный канал.', 'bot');
+                    } else {
+                        addMessage('🔗 Соединение установлено!', 'bot');
+                    }
+                } else {
+                    console.error('❌ Не удалось подключиться ни к одному серверу');
+                    updateConnectionStatus('offline', '🔴 Недоступен');
+                    addMessage('⚠️ Все серверы недоступны. Попробуйте обновить страницу или обратитесь по телефону.', 'bot');
+                }
+            } catch (error) {
+                console.error('💥 Ошибка инициализации:', error);
+                updateConnectionStatus('offline', '🔴 Ошибка');
+            }
+        }, 2000);
+        
+        console.log('🎉 DNS Fallback Chat Widget готов!');
+        console.log('🔄 Автоматическое переключение между endpoints!');
+    </script>
+</body>
+</html>
