@@ -1,0 +1,23 @@
+# Flask Configuration
+FLASK_ENV=production
+FLASK_DEBUG=False
+
+# Telegram Bot Configuration
+TELEGRAM_BOT_TOKEN=your_bot_token
+TEGRAM_GROUP_ID=your_group_id
+SERVICE_CHAT_ID=your_service_chat_id
+
+# OpenAI Configuration
+OPENAI_API_KEY=your_api_key
+OPENAI_ASSISTANT_TOKEN=your_assistant_token
+
+# Google Sheets Configuration
+GOOGLE_SHEET_ID=your_sheet_id
+
+# Tilda Configuration
+TILDA_PAGE_URL=http://project14279009.tilda.ws/
+
+
+# Flask App Configuration
+HOST=0.0.0.0
+PORT=5010
